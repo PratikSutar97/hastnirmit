@@ -11,6 +11,7 @@ import { useEffect, useMemo, useState } from "react";
 
 import { sendProductEnquiry } from "../../services/whatsappService";
 import { useCart } from "../../hooks/useCart";
+import OptimizedImage from "./OptimizedImage";
 
 function normalizeImages(images) {
   if (!images) return [];
@@ -128,9 +129,10 @@ function ProductCard({ product }) {
         className={`product-image ${product.color || ""}`}
       >
         {currentImage ? (
-          <img
+          <OptimizedImage
             src={currentImage}
             alt={`${product.name} ${imageIndex + 1}`}
+            width={600}
             loading="lazy"
           />
         ) : (

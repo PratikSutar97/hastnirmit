@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import { Navigate, Link } from "react-router-dom";
 import {
@@ -10,10 +9,15 @@ import {
 } from "lucide-react";
 
 import { useCart } from "../hooks/useCart";
+import {
+  useStoreSettings,
+  calculateShipping,
+} from "../hooks/useStoreSettings";
 import { sendWhatsAppMessage } from "../services/whatsappService";
 
 function Checkout() {
   const { cartItems, subtotal } = useCart();
+  const { settings } = useStoreSettings();
 
   const [customer, setCustomer] = useState({
     name: "",
@@ -30,6 +34,10 @@ function Checkout() {
   if (cartItems.length === 0) {
     return <Navigate to="/cart" replace />;
   }
+
+  const currency = settings.currencySymbol || "₹";
+  const shipping = calculateShipping(subtotal, settings);
+  const total = subtotal + shipping;
 
   const handleChange = (e) => {
     setCustomer((previous) => ({
@@ -53,26 +61,33 @@ function Checkout() {
       return;
     }
 
+    const shippingLabel =
+      shipping === 0 ? "Free" : `${currency}${shipping}`;
+
     const message = `
-Hello Hastnirmit! 👋
+Hello ${settings.storeName || "Hastnirmit"}! 👋
 
 I would like to place an order.
 
 🛍️ ORDER DETAILS
 
-${cartItems.map((item, index) => `
+${cartItems
+  .map(
+    (item, index) => `
 ${index + 1}. ${item.name}
 Category: ${item.category}
-Price per item: ₹${item.price}
+Price per item: ${currency}${item.price}
 Quantity: ${item.quantity}
-Item Total: ₹${item.price * item.quantity}
-`).join("\n")}
+Item Total: ${currency}${item.price * item.quantity}
+`
+  )
+  .join("\n")}
 
 ------------------------
 
-Subtotal: ₹${subtotal}
-Shipping: To be confirmed
-Final Total: ₹${subtotal} + shipping
+Subtotal: ${currency}${subtotal}
+Shipping: ${shippingLabel}
+Final Total: ${currency}${total}
 
 👤 CUSTOMER DETAILS
 
@@ -88,13 +103,25 @@ PIN Code: ${customer.pincode}
 Additional Instructions:
 ${customer.notes || "None"}
 
-Please confirm product availability,
-shipping charges and payment instructions.
+Please confirm product availability and payment instructions.
 
 Thank you!
     `.trim();
 
-    sendWhatsAppMessage(message);
+    const cleanWhatsapp = String(settings.whatsappNumber || "").replace(
+      /\D/g,
+      ""
+    );
+
+    if (cleanWhatsapp) {
+      window.open(
+        `https://wa.me/${cleanWhatsapp}?text=${encodeURIComponent(message)}`,
+        "_blank",
+        "noopener,noreferrer"
+      );
+    } else {
+      sendWhatsAppMessage(message);
+    }
   };
 
   return (
@@ -239,7 +266,7 @@ Thank you!
 
             <p className="checkout-disclaimer">
               No online payment is collected.
-              Your order will be reviewed and confirmed by Hastnirmit.
+              Your order will be reviewed and confirmed by {settings.storeName || "Hastnirmit"}.
             </p>
 
           </form>
@@ -259,24 +286,34 @@ Thank you!
                 <div>
                   <strong>{item.name}</strong>
                   <span>
-                    ₹{item.price} × {item.quantity}
+                    {currency}{item.price} × {item.quantity}
                   </span>
                 </div>
 
                 <strong>
-                  ₹{item.price * item.quantity}
+                  {currency}{item.price * item.quantity}
                 </strong>
               </div>
             ))}
 
-            <div className="checkout-total">
+            <div className="summary-row">
               <span>Subtotal</span>
-              <strong>₹{subtotal}</strong>
+              <strong>{currency}{subtotal.toLocaleString("en-IN")}</strong>
             </div>
 
-            <p>
-              Shipping will be confirmed separately through WhatsApp.
-            </p>
+            <div className="summary-row">
+              <span>Shipping</span>
+              <strong>
+                {shipping === 0
+                  ? "Free"
+                  : `${currency}${shipping.toLocaleString("en-IN")}`}
+              </strong>
+            </div>
+
+            <div className="checkout-total">
+              <span>Total</span>
+              <strong>{currency}{total.toLocaleString("en-IN")}</strong>
+            </div>
 
           </aside>
 

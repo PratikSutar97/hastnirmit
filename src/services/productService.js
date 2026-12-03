@@ -12,8 +12,9 @@ import {
   updateDoc,
   where,
 } from "firebase/firestore";
-
+// import { doc, updateDoc } from "firebase/firestore";
 import { db } from "../config/firebase";
+import { uploadProductImage } from "./imageService";
 
 const PRODUCTS_COLLECTION = "products";
 const productsRef = collection(db, PRODUCTS_COLLECTION);
@@ -51,6 +52,22 @@ async function ensureUniqueSlug(slug, excludeId = null) {
   }
 
   return normalizedSlug;
+}
+
+export async function saveProductImages(productId, selectedFiles, existingUrls = []) {
+  const uploadedUrls = await Promise.all(
+    Array.from(selectedFiles).map((file) => uploadProductImage(file))
+  );
+
+  const allImageUrls = [...existingUrls, ...uploadedUrls];
+
+  const productRef = doc(db, "products", productId);
+  await updateDoc(productRef, {
+    images: allImageUrls,
+    updatedAt: new Date(),
+  });
+
+  return allImageUrls;
 }
 
 export async function getAllProducts() {

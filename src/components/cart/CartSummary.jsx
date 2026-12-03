@@ -1,46 +1,50 @@
-import { MessageCircle, ArrowRight } from "lucide-react";
 import { Link } from "react-router-dom";
+import { ArrowRight } from "lucide-react";
 
-function CartSummary({ subtotal, cartCount }) {
+import {
+  DEFAULT_STORE_SETTINGS,
+  calculateShipping,
+} from "../../hooks/useStoreSettings";
+
+function CartSummary({ subtotal, cartCount, settings = DEFAULT_STORE_SETTINGS }) {
+  const currency = settings.currencySymbol || "₹";
+  const shipping = calculateShipping(subtotal, settings);
+  const total = subtotal + shipping;
+
   return (
-    <div className="cart-summary">
-
+    <aside className="cart-summary">
       <h2>Order Summary</h2>
 
       <div className="summary-row">
-        <span>Total Items</span>
-        <strong>{cartCount}</strong>
-      </div>
-
-      <div className="summary-row">
-        <span>Subtotal</span>
-        <strong>₹{subtotal}</strong>
+        <span>Items ({cartCount})</span>
+        <strong>
+          {currency}
+          {subtotal.toLocaleString("en-IN")}
+        </strong>
       </div>
 
       <div className="summary-row">
         <span>Shipping</span>
-        <span>To be confirmed</span>
+        <strong>
+          {shipping === 0
+            ? "Free"
+            : `${currency}${shipping.toLocaleString("en-IN")}`}
+        </strong>
       </div>
 
       <div className="summary-total">
         <span>Estimated Total</span>
-        <strong>₹{subtotal}</strong>
+        <strong>
+          {currency}
+          {total.toLocaleString("en-IN")}
+        </strong>
       </div>
 
-      <Link
-        to="/checkout"
-        className="checkout-button"
-      >
+      <Link to="/checkout" className="btn-primary checkout-button">
         Proceed to Checkout
-        <ArrowRight size={17} />
+        <ArrowRight size={16} />
       </Link>
-
-      <p>
-        <MessageCircle size={15} />
-        Orders are confirmed through WhatsApp.
-      </p>
-
-    </div>
+    </aside>
   );
 }
 
